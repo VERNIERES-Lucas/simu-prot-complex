@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur d'interaction protéine–complexe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a1512;
+    --bg-panel:#0f1e1a;
+    --bg-panel-2:#12251f;
+    --line:#1e3a32;
+    --text:#e6f5ee;
+    --text-dim:#8fb3a6;
+    --mint:#4dffb8;
+    --cyan:#5ec8ff;
+    --coral:#ff7a5c;
+    --amber:#ffc65e;
+    --focus:#4dffb8;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at 15% -10%, rgba(77,255,184,0.08), transparent 45%),
+      radial-gradient(ellipse at 90% 0%, rgba(94,200,255,0.06), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Mono', monospace;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  h1,h2,h3{font-family:'Space Grotesk', sans-serif; margin:0;}
+  .wrap{max-width:1180px; margin:0 auto; padding:32px 20px 80px;}
+  header.top{margin-bottom:36px;}
+  .eyebrow{
+    font-size:11px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--mint); font-weight:600; margin-bottom:10px; display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{content:''; width:18px; height:1px; background:var(--mint); display:inline-block;}
+  h1{font-size:clamp(24px,3.6vw,36px); font-weight:600; letter-spacing:-0.01em; color:var(--text);}
+  .sub{color:var(--text-dim); font-size:13.5px; margin-top:10px; max-width:640px;}
+
+  .grid{display:grid; grid-template-columns: 340px 1fr; gap:20px;}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px;
+  }
+  .panel + .panel{margin-top:20px;}
+  .panel h2{font-size:14px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-dim); font-weight:600; margin-bottom:16px;}
+
+  label{display:block; font-size:12px; color:var(--text-dim); margin-bottom:6px; margin-top:16px;}
+  label:first-of-type{margin-top:0;}
+  input[type=text], select{
+    width:100%; background:var(--bg-panel-2); border:1px solid var(--line);
+    color:var(--text); padding:10px 12px; border-radius:6px; font-family:inherit; font-size:13.5px;
+  }
+  input[type=text]:focus, select:focus, button:focus, input[type=range]:focus{
+    outline:2px solid var(--focus); outline-offset:2px;
+  }
+  select{appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg, transparent 50%, var(--mint) 50%), linear-gradient(135deg, var(--mint) 50%, transparent 50%); background-position: calc(100% - 18px) center, calc(100% - 13px) center; background-size:5px 5px, 5px 5px; background-repeat:no-repeat;}
+  .row{display:flex; justify-content:space-between; align-items:baseline;}
+  .row .val{color:var(--mint); font-size:12px; font-weight:600;}
+  input[type=range]{
+    width:100%; accent-color:var(--mint); margin-top:8px; cursor:pointer;
+  }
+  .mech-desc{
+    margin-top:10px; padding:12px; background:var(--bg-panel-2); border-radius:6px;
+    font-size:12px; color:var(--text-dim); border-left:2px solid var(--mint); min-height:54px;
+  }
+  button#run{
+    width:100%; margin-top:22px; padding:13px; border:none; border-radius:6px;
+    background:var(--mint); color:#04140f; font-family:'Space Grotesk',sans-serif; font-weight:700;
+    font-size:14px; cursor:pointer; letter-spacing:0.02em;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  button#run:hover{box-shadow:0 0 24px rgba(77,255,184,0.35);}
+  button#run:active{transform:scale(0.98);}
+
+  .schema{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px;}
+  .node{
+    flex:0 0 auto; width:110px; height:64px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    text-align:center; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; padding:6px;
+    border:1px solid var(--line); background:var(--bg-panel-2);
+  }
+  .node.protein{color:var(--cyan); border-color:rgba(94,200,255,0.4);}
+  .node.complex{color:var(--mint); border-color:rgba(77,255,184,0.4);}
+  .arrow-zone{flex:1; position:relative; height:40px;}
+  .arrow-zone svg{width:100%; height:100%; overflow:visible;}
+
+  canvas#plot{width:100%; height:280px; display:block; background:var(--bg-panel-2); border-radius:8px; border:1px solid var(--line);}
+  .legend{display:flex; gap:18px; margin-top:10px; font-size:11px; color:var(--text-dim); flex-wrap:wrap;}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+
+  .summary{margin-top:16px; display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+  @media (max-width:600px){ .summary{grid-template-columns:1fr;} }
+  .stat{background:var(--bg-panel-2); border:1px solid var(--line); border-radius:8px; padding:12px 14px;}
+  .stat .k{font-size:10.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.06em;}
+  .stat .v{font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:600; margin-top:4px;}
+  .stat .v.activation{color:var(--mint);}
+  .stat .v.inhibition{color:var(--coral);}
+  .stat .v.degradation{color:var(--amber);}
+
+  .rules-table{margin-top:14px; border-collapse:collapse; width:100%; font-size:12px;}
+  .rules-table th{text-align:left; color:var(--text-dim); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--line); font-size:10.5px; text-transform:uppercase; letter-spacing:0.05em;}
+  .rules-table td{padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; color:var(--text);}
+  .rules-table tr:hover td{background:rgba(77,255,184,0.04);}
+  .cat-tag{display:inline-block; font-size:10px; padding:2px 7px; border-radius:20px; font-weight:600;}
+  .cat-tag.activation{background:rgba(77,255,184,0.12); color:var(--mint);}
+  .cat-tag.inhibition{background:rgba(255,122,92,0.12); color:var(--coral);}
+  .cat-tag.degradation{background:rgba(255,198,94,0.12); color:var(--amber);}
+  .rules-table td.desc-col{color:var(--text-dim); max-width:480px;}
+
+  .note{font-size:11.5px; color:var(--text-dim); margin-top:18px; border-top:1px solid var(--line); padding-top:14px;}
+  ::selection{background:rgba(77,255,184,0.3);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">Module de cinétique moléculaire</div>
+    <h1>Simulateur d'interaction protéine–complexe</h1>
+    <p class="sub">Entrez une protéine et un complexe, choisissez un mécanisme d'action, et observez l'effet simulé sur l'activité du complexe au cours du temps. Modèle pédagogique qualitatif — pas une prédiction quantitative issue de données expérimentales.</p>
+  </header>
+
+  <div class="grid">
+    <!-- PANEL GAUCHE : PARAMÈTRES -->
+    <div>
+      <div class="panel">
+        <h2>Paramètres de la simulation</h2>
+
+        <label for="proteinName">Protéine étudiée</label>
+        <input type="text" id="proteinName" placeholder="ex : p53, Cdk2, Hsp70..." value="Protéine X">
+
+        <label for="complexName">Complexe cible</label>
+        <input type="text" id="complexName" placeholder="ex : complexe MRN, ribosome 80S..." value="Complexe Y">
+
+        <label for="mechanism">Mécanisme d'action de la protéine</label>
+        <select id="mechanism"></select>
+        <div class="mech-desc" id="mechDesc"></div>
+
+        <label class="row" for="conc">Concentration de la protéine <span class="val" id="concVal">0.60</span></label>
+        <input type="range" id="conc" min="0" max="1" step="0.01" value="0.6">
+
+        <label class="row" for="baseline">Activité basale du complexe <span class="val" id="baseVal">0.50</span></label>
+        <input type="range" id="baseline" min="0.05" max="1" step="0.01" value="0.5">
+
+        <button id="run">Lancer la simulation</button>
+      </div>
+    </div>
+
+    <!-- PANEL DROIT : RESULTATS -->
+    <div>
+      <div class="panel">
+        <h2>Schéma d'interaction</h2>
+        <div class="schema">
+          <div class="node protein" id="nodeProtein">Protéine X</div>
+          <div class="arrow-zone"><svg id="arrowSvg" viewBox="0 0 200 40" preserveAspectRatio="none"></svg></div>
+          <div class="node complex" id="nodeComplex">Complexe Y</div>
+        </div>
+
+        <canvas id="plot" width="1000" height="280"></canvas>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--mint)"></span>Activité du complexe simulée</span>
+          <span><span class="dot" style="background:var(--text-dim)"></span>Niveau basal (t=0)</span>
+        </div>
+
+        <div class="summary">
+          <div class="stat">
+            <div class="k">Activité finale</div>
+            <div class="v" id="statFinal">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Variation</div>
+            <div class="v" id="statDelta">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Classification</div>
+            <div class="v" id="statClass">—</div>
+          </div>
+        </div>
+
+        <p class="note" id="interpretation"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:20px;">
+    <h2>Répertoire des règles mécanistiques disponibles</h2>
+    <p style="font-size:12px; color:var(--text-dim); margin-top:0;">Ensemble des modes d'action qu'une protéine peut exercer sur un complexe dans ce simulateur. Sélectionnez-en un ci-dessus pour l'appliquer à votre paire protéine / complexe.</p>
+    <table class="rules-table" id="rulesTable">
+      <thead><tr><th style="width:26px;"></th><th>Mécanisme</th><th style="width:110px;">Catégorie</th><th>Principe</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <p class="note">Modèle : chaque mécanisme définit une cible d'activité (ou une loi de décroissance pour les mécanismes irréversibles) en fonction de la concentration de la protéine ; l'activité du complexe évolue vers cette cible selon une cinétique du premier ordre. Les constantes utilisées sont arbitraires et servent à illustrer la forme qualitative attendue de chaque mécanisme, pas des valeurs mesurées.</p>
+</div>
+
+<script>
+const mechanisms = [
+  {id:"comp_inhib", name:"Inhibition compétitive", cat:"inhibition", icon:"⊘",
+   desc:"La protéine entre en compétition directe avec un partenaire naturel pour le même site de liaison sur le complexe, réduisant l'occupation productive de ce site.",
+   fn:(A0,P)=> A0 * (1/(1+2.5*P))},
+
+  {id:"allo_inhib", name:"Inhibition allostérique", cat:"inhibition", icon:"⌁",
+   desc:"La protéine se fixe sur un site régulateur distinct du site actif et induit un changement de conformation qui diminue l'activité du complexe.",
+   fn:(A0,P)=> A0 * (1 - Math.pow(P,2)/(0.09+Math.pow(P,2)))},
+
+  {id:"allo_act", name:"Activation allostérique", cat:"activation", icon:"⌁",
+   desc:"La liaison à un site régulateur stabilise une conformation active du complexe, augmentant son activité au-delà de son niveau basal.",
+   fn:(A0,P)=> A0 + (1-A0) * Math.pow(P,2)/(0.09+Math.pow(P,2))},
+
+  {id:"phospho_act", name:"Phosphorylation activatrice", cat:"activation", icon:"⚡", k:0.045,
+   desc:"L'ajout d'un groupement phosphate (activité kinase de la protéine) modifie la conformation d'une sous-unité et active le complexe.",
+   fn:(A0,P)=> A0 + (1-A0) * P},
+
+  {id:"phospho_inhib", name:"Phosphorylation inhibitrice", cat:"inhibition", icon:"⚡", k:0.045,
+   desc:"La phosphorylation d'un résidu clé bloque un site fonctionnel ou favorise une conformation inactive du complexe.",
+   fn:(A0,P)=> A0 * (1 - 0.9*P)},
+
+  {id:"sequestration", name:"Séquestration / titration", cat:"inhibition", icon:"⛓", k:0.07,
+   desc:"La protéine capture physiquement un composant essentiel du complexe (ou l'un de ses partenaires), l'empêchant de s'assembler ou de fonctionner.",
+   fn:(A0,P)=> A0 * (1 - 0.85*P)},
+
+  {id:"stabilization", name:"Stabilisation du complexe", cat:"activation", icon:"🛡", k:0.035,
+   desc:"La protéine se fixe au complexe et empêche sa dissociation spontanée, augmentant sa demi-vie effective et donc son activité cumulée.",
+   fn:(A0,P)=> Math.min(1, A0 * (1 + 0.6*P))},
+
+  {id:"destabilization", name:"Déstabilisation / dissociation", cat:"inhibition", icon:"💥", k:0.05,
+   desc:"La protéine favorise la dissociation des sous-unités du complexe en déstabilisant leurs interfaces d'interaction.",
+   fn:(A0,P)=> A0 * (1 - 0.75*P)},
+
+  {id:"cleavage", name:"Clivage protéolytique", cat:"degradation", icon:"✂", irreversible:true, k:0.045, delay:0,
+   desc:"La protéine agit comme une protéase et coupe de façon irréversible une sous-unité du complexe, entraînant sa dégradation définitive."},
+
+  {id:"cofactor", name:"Compétition pour un cofacteur", cat:"inhibition", icon:"⚛",
+   desc:"La protéine séquestre un cofacteur indispensable (ion métallique, nucléotide, coenzyme) au fonctionnement du complexe, limitant son activité disponible.",
+   fn:(A0,P)=> A0 * (1/(1+1.6*P))},
+
+  {id:"cooperative", name:"Effet coopératif (switch)", cat:"activation", icon:"🔗",
+   desc:"La fixation de la protéine facilite la fixation d'autres molécules identiques ou apparentées, générant une réponse ultrasensible en forme de switch (type Hill).",
+   fn:(A0,P)=> A0 + (1-A0) * Math.pow(P,4)/(Math.pow(0.5,4)+Math.pow(P,4))},
+
+  {id:"ubiquitin", name:"Ubiquitination / dégradation protéasomale", cat:"degradation", icon:"🗑", irreversible:true, k:0.03, delay:18,
+   desc:"La protéine recrute la machinerie d'ubiquitination (type E3 ligase) qui marque le complexe pour une dégradation par le protéasome, après un délai d'amorçage."}
+];
+
+const catColor = {activation:"var(--mint)", inhibition:"var(--coral)", degradation:"var(--amber)"};
+const catLabel = {activation:"Activation", inhibition:"Inhibition", degradation:"Dégradation"};
+
+// --- Populate select ---
+const sel = document.getElementById("mechanism");
+mechanisms.forEach(m=>{
+  const opt = document.createElement("option");
+  opt.value = m.id; opt.textContent = `${m.icon}  ${m.name}`;
+  sel.appendChild(opt);
+});
+function updateDesc(){
+  const m = mechanisms.find(x=>x.id===sel.value);
+  document.getElementById("mechDesc").textContent = m.desc;
+}
+sel.addEventListener("change", ()=>{ updateDesc(); drawSchema(); });
+updateDesc();
+
+// --- Populate rules table ---
+const tbody = document.querySelector("#rulesTable tbody");
+mechanisms.forEach(m=>{
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${m.icon}</td><td style="font-weight:600;">${m.name}</td>
+    <td><span class="cat-tag ${m.cat}">${catLabel[m.cat]}</span></td>
+    <td class="desc-col">${m.desc}</td>`;
+  tbody.appendChild(tr);
+});
+
+// --- Inputs live labels ---
+const proteinInput = document.getElementById("proteinName");
+const complexInput = document.getElementById("complexName");
+const concInput = document.getElementById("conc");
+const baseInput = document.getElementById("baseline");
+document.getElementById("concVal").textContent = parseFloat(concInput.value).toFixed(2);
+document.getElementById("baseVal").textContent = parseFloat(baseInput.value).toFixed(2);
+concInput.addEventListener("input", ()=> document.getElementById("concVal").textContent = parseFloat(concInput.value).toFixed(2));
+baseInput.addEventListener("input", ()=> document.getElementById("baseVal").textContent = parseFloat(baseInput.value).toFixed(2));
+
+function updateNodes(){
+  document.getElementById("nodeProtein").textContent = proteinInput.value.trim() || "Protéine";
+  document.getElementById("nodeComplex").textContent = complexInput.value.trim() || "Complexe";
+}
+proteinInput.addEventListener("input", updateNodes);
+complexInput.addEventListener("input", updateNodes);
+updateNodes();
+
+// --- Schema arrow ---
+function drawSchema(){
+  const m = mechanisms.find(x=>x.id===sel.value);
+  const svg = document.getElementById("arrowSvg");
+  const color = catColor[m.cat].replace("var(--mint)","#4dffb8").replace("var(--coral)","#ff7a5c").replace("var(--amber)","#ffc65e");
+  let head = "";
+  if(m.cat === "inhibition"){
+    head = `<line x1="182" y1="10" x2="182" y2="30" stroke="${color}" stroke-width="4"/>`;
+  } else if(m.cat === "degradation"){
+    head = `<path d="M172,12 L188,28 M188,12 L172,28" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`;
+  } else {
+    head = `<path d="M172,10 L188,20 L172,30 Z" fill="${color}"/>`;
+  }
+  const dash = m.cat === "degradation" ? `stroke-dasharray="4 4"` : "";
+  svg.innerHTML = `<line x1="0" y1="20" x2="180" y2="20" stroke="${color}" stroke-width="2.5" ${dash}/>${head}`;
+}
+drawSchema();
+
+// --- Simulation & plot ---
+const canvas = document.getElementById("plot");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const padL = 46, padR = 16, padT = 16, padB = 30;
+const plotW = W - padL - padR, plotH = H - padT - padB;
+
+function drawGrid(){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = "rgba(230,245,238,0.06)";
+  ctx.lineWidth = 1;
+  for(let i=0;i<=4;i++){
+    const y = padT + plotH*i/4;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    ctx.fillStyle = "rgba(143,179,166,0.7)";
+    ctx.font = "10px 'IBM Plex Mono'";
+    ctx.textAlign = "right";
+    ctx.fillText((1-i/4).toFixed(2), padL-8, y+3);
+  }
+  for(let i=0;i<=5;i++){
+    const x = padL + plotW*i/5;
+    ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,H-padB); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(143,179,166,0.7)";
+  ctx.textAlign = "center";
+  ctx.fillText("temps (u.a.)", padL+plotW/2, H-8);
+}
+drawGrid();
+
+function simulate(A0, P, mech){
+  const N = 140;
+  const data = [A0];
+  let A = A0;
+  for(let t=1;t<N;t++){
+    if(mech.irreversible){
+      const delay = mech.delay || 0;
+      if(t > delay){
+        const k = mech.k || 0.04;
+        A = A - k*P*A;
+        if(A < 0) A = 0;
+      }
+    } else {
+      const target = mech.fn(A0, P);
+      const k = mech.k || 0.06;
+      A = A + k*(target - A);
+      if(A<0) A=0; if(A>1) A=1;
+    }
+    data.push(A);
+  }
+  return data;
+}
+
+function classify(A0, Afinal){
+  const delta = Afinal - A0;
+  const rel = A0 > 0 ? delta/A0 : 0;
+  if(Math.abs(rel) < 0.05) return {label:"Effet négligeable", cls:"activation"};
+  if(rel >= 0.05 && rel < 0.4) return {label:"Activation modérée", cls:"activation"};
+  if(rel >= 0.4) return {label:"Activation forte", cls:"activation"};
+  if(rel <= -0.05 && rel > -0.4) return {label:"Inhibition modérée", cls:"inhibition"};
+  if(Afinal < 0.05) return {label:"Dégradation quasi-totale", cls:"degradation"};
+  return {label:"Inhibition forte", cls:"inhibition"};
+}
+
+let animFrame = null;
+
+function runSimulation(){
+  if(animFrame) cancelAnimationFrame(animFrame);
+  const m = mechanisms.find(x=>x.id===sel.value);
+  const A0 = parseFloat(baseInput.value);
+  const P = parseFloat(concInput.value);
+  const data = simulate(A0, P, m);
+  drawSchema();
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i = 1;
+  const step = prefersReduced ? data.length : 3;
+
+  function frame(){
+    drawGrid();
+    // baseline dashed line
+    const y0 = padT + plotH*(1-A0);
+    ctx.strokeStyle = "rgba(143,179,166,0.5)";
+    ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(padL,y0); ctx.lineTo(W-padR,y0); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // curve
+    ctx.strokeStyle = "#4dffb8";
+    ctx.shadowColor = "rgba(77,255,184,0.6)";
+    ctx.shadowBlur = 8;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for(let t=0;t<i;t++){
+      const x = padL + plotW * t/(data.length-1);
+      const y = padT + plotH * (1-data[t]);
+      if(t===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    if(i < data.length){
+      i = Math.min(data.length, i+step);
+      animFrame = requestAnimationFrame(frame);
+    } else {
+      const Afinal = data[data.length-1];
+      const delta = Afinal - A0;
+      document.getElementById("statFinal").textContent = Afinal.toFixed(2);
+      document.getElementById("statDelta").textContent = (delta>=0?"+":"") + (delta*100).toFixed(0) + " %";
+      const c = classify(A0, Afinal);
+      const statClassEl = document.getElementById("statClass");
+      statClassEl.textContent = c.label;
+      statClassEl.className = "v " + c.cls;
+      const proteinName = proteinInput.value.trim() || "la protéine";
+      const complexName = complexInput.value.trim() || "le complexe";
+      document.getElementById("interpretation").textContent =
+        `Interprétation : selon le mécanisme « ${m.name} », ${proteinName} fait évoluer l'activité de ${complexName} de ${A0.toFixed(2)} à ${Afinal.toFixed(2)} sur l'échelle simulée, à une concentration relative de ${P.toFixed(2)}. Résultat qualitatif à visée pédagogique.`;
+    }
+  }
+  frame();
+}
+
+document.getElementById("run").addEventListener("click", runSimulation);
+runSimulation();
+</script>
+</body>
+</html>
