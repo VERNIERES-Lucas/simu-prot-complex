@@ -1,3 +1,6 @@
+à executer dans: https://jsfiddle.net/
+
+
 Ce simulateur d'interaction protéine–complexe est une application web monopage autonome conçue pour explorer et visualiser la régulation biochimique de complexes macromoléculaires à visée pédagogique. Développée en HTML5, CSS3 et JavaScript natif, l'outil propose une approche interactive pour comprendre l'impact cinétique de différentes régulations moléculaires sans nécessiter de dépendance externe.
 
 L'interface se structure autour de deux panneaux principaux. Le volet de gauche permet à l'utilisateur de configurer les conditions de l'expérience virtuelle : choix des noms de la protéine effectrice et du complexe cible, sélection du mécanisme d'action parmi une douzaine de règles mécanistiques, ajustement précis de la concentration relative en protéine et définition de l'activité basale initiale du complexe.
